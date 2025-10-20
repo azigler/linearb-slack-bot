@@ -1,0 +1,14 @@
+# Copy this file to .env and fill in your values
+
+# Slack Configuration
+SLACK_BOT_TOKEN=xoxb-your-bot-token
+SLACK_APP_TOKEN=xapp-your-app-token
+SLACK_SIGNING_SECRET=your-signing-secret
+
+# Anthropic Claude API
+ANTHROPIC_API_KEY=sk-ant-your-api-key
+
+# LinearB MCP Server Configuration
+# This API key is used to authenticate with the LinearB MCP server at https://mcp.linearb.io/mcp
+LINEARB_API_KEY=your-linearb-api-key
+

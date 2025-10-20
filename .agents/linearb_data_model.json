@@ -1,0 +1,753 @@
+{
+  "metadata": {
+    "description": "LinearB MCP Server Data Model and Relationships",
+    "version": "1.0",
+    "purpose": "Comprehensive structured data for prototyping LinearB-powered dashboards and tools",
+    "generated_date": "2025-10-20"
+  },
+  "data_model": {
+    "entities": {
+      "metrics": {
+        "description": "Aggregated engineering metrics across teams, repositories, and contributors",
+        "primary_key": "metric_name + aggregation + filters",
+        "access_method": "get_metrics",
+        "capabilities": {
+          "date_range": "Support for custom date ranges (from_date, to_date)",
+          "filters": ["team_ids", "contributor_ids", "repository_ids", "labels"],
+          "grouping": ["organization", "repository", "team"],
+          "time_series": ["custom", "daily (1d)", "weekly (1w)", "monthly (1mo)"],
+          "aggregations": ["avg", "p50", "p75", "p90", "p95", "p99"]
+        },
+        "categories": {
+          "cycle_time_delivery": [
+            "branch.computed.cycle_time",
+            "branch.time_to_pr",
+            "branch.time_to_review",
+            "branch.review_time",
+            "branch.time_to_prod",
+            "branch.cycle_time.sum_of_components"
+          ],
+          "pr_activity": [
+            "pr.new",
+            "pr.merged",
+            "pr.reviews",
+            "pr.reviewed",
+            "pr.merged.size",
+            "pr.review_depth",
+            "releases.count",
+            "branch.state.computed.done",
+            "branch.state.active"
+          ],
+          "code_metrics": [
+            "commit.total_changes",
+            "commit.total.count",
+            "commit.activity_days",
+            "commit.activity.new_work.count",
+            "commit.activity.refactor.count",
+            "commit.activity.rework.count",
+            "contributor.coding_days",
+            "commit.code_churn.refactor",
+            "commit.code_churn.rework"
+          ],
+          "quality_risk": [
+            "pull_request_size_larger_than_evaluation",
+            "pull_request_open_more_than_evaluation",
+            "hanging_pr_without_review_evaluation",
+            "material_pr_merged_without_review_evaluation",
+            "material_pr_merged_with_superficial_review_evaluation",
+            "review_too_long_pull_request_evaluation",
+            "high_risk_pull_request_evaluation",
+            "pm.mttr",
+            "pm.cfr.issues.done",
+            "pr.maturity_ratio"
+          ],
+          "gitstream_ai": [
+            "commit.total_count.gitstream.suggestion",
+            "commit.total_changes.gitstream.suggestion",
+            "gitstream.ai.review.total.count",
+            "gitstream.ai.review.pr.count",
+            "gitstream.ai.review.security_issues.prs.count",
+            "gitstream.ai.review.bugs.prs.count",
+            "gitstream.ai.review.performance_issues.prs.count"
+          ]
+        },
+        "benchmarks": {
+          "access_method": "get_metrics_benchmarks",
+          "description": "Industry benchmark thresholds for metrics"
+        },
+        "relationships": {
+          "filtered_by": ["teams", "contributors", "repositories"],
+          "grouped_by": ["teams", "repositories"]
+        }
+      },
+      "teams_groups": {
+        "description": "Team hierarchies and contributor groups",
+        "primary_key": "id",
+        "access_method": "search_teams_or_groups",
+        "types": [
+          "standard",
+          "group",
+          "all_teams",
+          "all_contributors",
+          "synced"
+        ],
+        "fields": {
+          "id": "integer",
+          "name": "string",
+          "type": "enum",
+          "members": "array[contributor_id]",
+          "parent_group": "integer (nullable)"
+        },
+        "capabilities": {
+          "search": "Keyword search with match types (equals, contains, startswith)",
+          "pagination": "offset and limit",
+          "filtering": "by type and member hierarchy"
+        },
+        "relationships": {
+          "has_many": ["contributors", "branches", "pull_requests", "issues"],
+          "filters": ["metrics"]
+        },
+        "special_entities": {
+          "all_teams": "Aggregated view of all teams for org-wide metrics",
+          "all_contributors": "All individual contributors across organization"
+        }
+      },
+      "contributors": {
+        "description": "Individual developers contributing to repositories",
+        "primary_key": "id",
+        "access_method": "search_contributors",
+        "fields": {
+          "id": "integer",
+          "name": "string",
+          "email": "string",
+          "teams": "array[team_id]",
+          "parent_contributor": "integer (nullable for merged identities)"
+        },
+        "search_methods": ["by names", "by emails"],
+        "relationships": {
+          "belongs_to": ["teams"],
+          "has_many": ["branches", "pull_requests", "commits"],
+          "filters": ["metrics", "branches", "pull_requests"]
+        }
+      },
+      "repositories": {
+        "description": "Git repositories tracked in LinearB",
+        "primary_key": "id",
+        "access_method": "get_repository_id_by_name",
+        "fields": {
+          "id": "integer",
+          "name": "string",
+          "url": "string",
+          "active": "boolean",
+          "deleted": "boolean"
+        },
+        "relationships": {
+          "has_many": ["branches", "pull_requests", "releases", "commits"],
+          "belongs_to": ["services"],
+          "filters": ["metrics", "branches", "pull_requests", "releases", "incidents"]
+        }
+      },
+      "branches": {
+        "description": "Git branches with comprehensive lifecycle and quality metrics",
+        "primary_key": "id",
+        "access_method": "search_branches",
+        "fields": {
+          "id": "integer",
+          "name": "string",
+          "repository_id": "integer",
+          "contributor_id": "integer",
+          "team_id": "integer",
+          "service_id": "integer",
+          "state": "enum[ACTIVE, MERGED, DEPLOYED, STALE, DELETED]",
+          "created_at": "timestamp",
+          "updated_at": "timestamp",
+          "committed_at": "timestamp",
+          "merged_at": "timestamp",
+          "deployed_at": "timestamp",
+          "time_to_pr": "float (hours)",
+          "time_to_review": "float (hours)",
+          "review_time": "float (hours)",
+          "time_to_deploy": "float (hours)",
+          "code_changes": "integer (lines)",
+          "pr_size": "integer",
+          "refactor_percentage": "float (0-100)",
+          "rework_percentage": "float (0-100)",
+          "new_work_percentage": "float (0-100)",
+          "labels": "array[string]",
+          "pull_requests": "array[pull_request_data]",
+          "git_url": "string"
+        },
+        "capabilities": {
+          "date_filters": [
+            "created_after/before",
+            "updated_after/before",
+            "committed_after/before",
+            "merged_after/before",
+            "deployed_after/before"
+          ],
+          "metric_filters": [
+            "time_to_pr_gte/lte",
+            "time_to_review_gte/lte",
+            "review_time_gte/lte",
+            "time_to_deploy_gte/lte",
+            "code_changes_gte/lte",
+            "pr_size_gte/lte",
+            "refactor/rework/new_work_percentage_gte/lte"
+          ],
+          "state_filters": "by branch_states array",
+          "pagination": "offset and limit (max 50)",
+          "sorting": "by any field, asc/desc",
+          "summary_stats": "fetch_summary option"
+        },
+        "relationships": {
+          "belongs_to": ["repositories", "contributors", "teams", "services", "releases"],
+          "has_many": ["pull_requests", "commits"],
+          "linked_from": ["incidents (via releases)"]
+        },
+        "workflow": {
+          "incident_tracing": "incident → release (via git_ref) → branches (via release_ids) → pull_requests"
+        }
+      },
+      "pull_requests": {
+        "description": "Pull requests with review and merge data",
+        "primary_key": "id",
+        "access_method": "search_pull_requests",
+        "fields": {
+          "id": "integer",
+          "repository_id": "integer",
+          "contributor_id": "integer",
+          "team_id": "integer",
+          "service_id": "integer",
+          "branch_name": "string",
+          "state": "enum[initiated, in-review, merged, closed]",
+          "is_draft": "boolean",
+          "unreviewed": "boolean",
+          "created_at": "timestamp",
+          "published_at": "timestamp",
+          "updated_at": "timestamp",
+          "merged_at": "timestamp",
+          "commented_at": "timestamp",
+          "review_time": "float",
+          "comment_count": "integer",
+          "pr_size": "integer (lines of code)",
+          "reviewers": "array[contributor_id]",
+          "actual_reviewers": "array[contributor_id]",
+          "labels": "array[string]",
+          "reviews_count": "integer (optional)"
+        },
+        "capabilities": {
+          "date_filters": [
+            "created_after/before",
+            "published_after/before",
+            "updated_after/before",
+            "merged_after/before",
+            "commented_after/before"
+          ],
+          "metric_filters": [
+            "review_time_gt/lt/gte/lte",
+            "comment_count_gt/lt/gte/lte",
+            "pr_size_gt/lt/gte/lte"
+          ],
+          "state_filters": "by state array",
+          "boolean_filters": ["unreviewed", "is_draft", "include_inactive_repos", "include_deleted_repos"],
+          "pagination": "offset and limit (max 50)",
+          "sorting": "by field, asc/desc"
+        },
+        "relationships": {
+          "belongs_to": ["repositories", "contributors", "teams", "services", "branches"],
+          "has_many": ["reviewers (contributors)", "comments"],
+          "linked_to": ["issues (via branch)"]
+        }
+      },
+      "releases": {
+        "description": "Software releases/deployments",
+        "primary_key": "id",
+        "access_method": "get_releases",
+        "fields": {
+          "id": "string",
+          "repository_id": "integer",
+          "name": "string",
+          "commit_sha": "string",
+          "git_ref": "string",
+          "published_at": "timestamp",
+          "stage": "string",
+          "bound_branches": "boolean",
+          "branches": "array (fetch via search_branches with release_ids)"
+        },
+        "capabilities": {
+          "date_filters": ["after", "before (published_at)"],
+          "filters": ["repository_id", "name", "stage", "bound_branches", "commit_sha"],
+          "sorting": "by published_at, asc/desc",
+          "pagination": "offset and limit"
+        },
+        "relationships": {
+          "belongs_to": ["repositories"],
+          "has_many": ["branches"],
+          "linked_from": ["incidents (via commit_sha/git_ref)"]
+        },
+        "workflow": {
+          "branch_association": "Use release.id with search_branches(release_ids=...) to get branches"
+        }
+      },
+      "incidents": {
+        "description": "Production incidents and their resolution",
+        "primary_key": "id",
+        "access_method": "search_incidents",
+        "fields": {
+          "id": "string",
+          "repository_urls": "array[string]",
+          "services": "array[string]",
+          "teams": "array[string]",
+          "status": "enum[open, in-progress, resolved, cancelled]",
+          "severity": "string",
+          "issued_at": "timestamp",
+          "started_at": "timestamp",
+          "ended_at": "timestamp",
+          "git_ref": "string (links to releases)"
+        },
+        "capabilities": {
+          "date_filters": [
+            "issued_at_after/before",
+            "started_at_after/before",
+            "ended_at_after/before"
+          ],
+          "filters": ["repository_urls", "services", "teams", "statuses"],
+          "sorting": "by issued_at/started_at/ended_at/severity, asc/desc",
+          "pagination": "offset and limit"
+        },
+        "relationships": {
+          "belongs_to": ["repositories", "services", "teams"],
+          "links_to": ["releases (via git_ref → commit_sha)", "branches (via releases)"]
+        },
+        "workflow": {
+          "root_cause_analysis": "incident → get_releases(commit_sha=incident.git_ref) → search_branches(release_ids) → pull_requests"
+        }
+      },
+      "issues": {
+        "description": "Project management issues (Jira, Linear, etc.)",
+        "primary_key": "id",
+        "access_method": "get_issues",
+        "fields": {
+          "id": "integer",
+          "provider_id": "integer",
+          "provider_key": "string",
+          "parent_provider_id": "integer (nullable)",
+          "organization_id": "integer",
+          "project_id": "integer (LinearB team project)",
+          "iteration_id": "integer (nullable)",
+          "branch_id": "integer (nullable)",
+          "issue_state": "enum[created, in-progress, done]",
+          "issue_type": "enum[epic, task, subtask]",
+          "provider_type": "string",
+          "created_at": "timestamp",
+          "updated_at": "timestamp",
+          "started_at": "timestamp",
+          "first_in_progress_at": "timestamp",
+          "completed_at": "timestamp",
+          "board_provider_ids": "array[string]",
+          "project_provider_ids": "array[string]",
+          "epic_provider_ids": "array[string]",
+          "labels": "array[string]",
+          "custom_fields": "object (dynamic)"
+        },
+        "capabilities": {
+          "date_filters": [
+            "created_after/before",
+            "updated_after/before",
+            "started_after/before",
+            "completed_after/before"
+          ],
+          "pm_entity_filters": [
+            "board_provider_ids",
+            "project_provider_ids",
+            "epic_provider_ids",
+            "labels",
+            "fields (custom fields with provider_id keys)"
+          ],
+          "state_filters": "issue_state, issue_type, provider_type",
+          "hierarchy_filters": "parent_provider_ids, issue_ids, issue_keys",
+          "lead_time_calculation": "calculate_lead_time(from_date, issues)"
+        },
+        "relationships": {
+          "belongs_to": ["pm_projects", "pm_boards", "pm_epics", "branches"],
+          "has_many": ["labels", "custom_field_values"],
+          "parent_child": "hierarchical (epic → task → subtask)"
+        },
+        "lead_time": {
+          "access_method": "calculate_lead_time",
+          "from_date_options": ["created_at", "first_in_progress_at", "started_at"],
+          "output": "minutes from from_date to completed_at"
+        }
+      },
+      "pm_entities": {
+        "description": "Project management entities (boards, projects, epics, labels, fields)",
+        "primary_key": "entity_id (provider_id)",
+        "access_method": "get_pm_entities",
+        "types": {
+          "projects": "PM projects (not LinearB team projects)",
+          "boards": "PM boards (Jira boards, etc.)",
+          "epics": "PM epics",
+          "labels": "PM labels/tags",
+          "fields": "Custom fields (priority, severity, status, component, etc.)",
+          "fix_versions": "Fix version entities"
+        },
+        "fields": {
+          "entity_id": "string (provider_id)",
+          "name": "string",
+          "type": "string"
+        },
+        "capabilities": {
+          "keyword_search": "Search by name/keyword",
+          "pagination": "via lastEvaluatedKey"
+        },
+        "relationships": {
+          "filters": ["issues"],
+          "usage": "Get entity_id to use as filter in get_issues"
+        },
+        "workflow": {
+          "custom_fields": "get_pm_entities('fields', keyword='priority') → use entity_id in issues fields parameter"
+        }
+      },
+      "services": {
+        "description": "Logical service groupings of repositories",
+        "primary_key": "id",
+        "access_method": "get_services",
+        "fields": {
+          "id": "integer",
+          "name": "string",
+          "repositories": "array[repository_id]"
+        },
+        "capabilities": {
+          "filters": "by repository_id"
+        },
+        "relationships": {
+          "has_many": ["repositories", "branches", "pull_requests", "incidents"]
+        }
+      },
+      "users": {
+        "description": "LinearB platform users (not contributors)",
+        "primary_key": "id",
+        "access_method": "search_users",
+        "fields": {
+          "id": "string",
+          "name": "string",
+          "email": "string",
+          "user_role": "enum[viewer, editor, admin]"
+        },
+        "capabilities": {
+          "search": "by name or email with search_term",
+          "filters": "by user_role",
+          "sorting": "by name or email, asc/desc",
+          "pagination": "offset and page_size (max 50)",
+          "hierarchy": "include_user_children option"
+        },
+        "relationships": {
+          "different_from": "contributors (these are platform users, not git contributors)"
+        }
+      }
+    },
+    "data_relationships": {
+      "hierarchy_flows": {
+        "organizational": "Organization → Teams/Groups → Contributors",
+        "code": "Repositories → Services → Branches → Pull Requests → Commits",
+        "release": "Releases → Branches → Pull Requests",
+        "incident": "Incidents → Releases → Branches → Pull Requests",
+        "project_management": "PM Projects/Boards → Epics → Issues → Branches"
+      },
+      "metric_dimensions": {
+        "time": "Date ranges, time series rollups (daily, weekly, monthly)",
+        "team": "Teams, groups, all_teams aggregation",
+        "code": "Repositories, branches, pull requests",
+        "people": "Contributors, reviewers"
+      },
+      "workflow_chains": {
+        "incident_to_code": [
+          "1. Search incidents by date/status/team",
+          "2. Get releases using incident.git_ref as commit_sha",
+          "3. Search branches using release.id in release_ids",
+          "4. Access pull_requests from branch data",
+          "5. Analyze root cause and contributors"
+        ],
+        "issue_to_delivery": [
+          "1. Get issues by project/board/epic/label",
+          "2. Calculate lead time from created_at to completed_at",
+          "3. Find associated branch via branch_id",
+          "4. Analyze pull requests and code changes",
+          "5. Track through to release"
+        ],
+        "team_performance": [
+          "1. Search teams or use all_teams entity",
+          "2. Get metrics filtered by team_ids with time_series",
+          "3. Search pull requests by team_ids",
+          "4. Search branches by team_ids",
+          "5. Compare against benchmarks"
+        ],
+        "code_quality": [
+          "1. Get quality/risk metrics by repository",
+          "2. Search pull requests with size/review filters",
+          "3. Search branches with rework/refactor percentages",
+          "4. Analyze gitStream AI findings",
+          "5. Identify high-risk areas"
+        ]
+      }
+    },
+    "query_patterns": {
+      "dashboard_types": {
+        "team_velocity": {
+          "data_sources": ["metrics (cycle time, pr activity)", "teams", "pull_requests", "branches"],
+          "key_metrics": ["cycle_time", "pr.merged", "throughput"],
+          "time_series": "weekly or monthly rollup",
+          "grouping": "by team"
+        },
+        "code_quality": {
+          "data_sources": ["metrics (quality/risk)", "pull_requests", "branches", "gitstream"],
+          "key_metrics": ["high_risk_pull_request_evaluation", "rework_percentage", "pr_maturity_ratio"],
+          "filters": ["repository_ids", "team_ids"]
+        },
+        "incident_analysis": {
+          "data_sources": ["incidents", "releases", "branches", "pull_requests", "metrics (mttr, cfr)"],
+          "workflow": "incident → release → branches → contributors",
+          "key_metrics": ["pm.mttr", "pm.cfr.issues.done", "incident resolution time"]
+        },
+        "delivery_pipeline": {
+          "data_sources": ["branches", "pull_requests", "releases", "metrics (cycle time components)"],
+          "key_metrics": ["time_to_pr", "time_to_review", "review_time", "time_to_deploy"],
+          "aggregation": "p50, p75, p90 percentiles"
+        },
+        "project_tracking": {
+          "data_sources": ["issues", "pm_entities", "branches", "lead_time calculation"],
+          "key_metrics": ["lead_time", "issue throughput", "in-progress vs done"],
+          "filters": ["boards", "projects", "epics", "labels", "custom fields"]
+        },
+        "contributor_insights": {
+          "data_sources": ["contributors", "teams", "metrics", "pull_requests", "branches"],
+          "key_metrics": ["coding_days", "pr.reviewed", "review_depth", "code_changes"],
+          "grouping": "by contributor within teams"
+        }
+      },
+      "common_filters": {
+        "time_based": {
+          "relative": "Last 7/14/30/90 days",
+          "absolute": "Specific date ranges",
+          "comparison": "Current period vs previous period"
+        },
+        "organizational": {
+          "all_teams": "Use search_teams_or_groups(type='all_teams') for org-wide",
+          "specific_teams": "Filter by team_ids array",
+          "contributors": "Filter by contributor_ids"
+        },
+        "code_based": {
+          "repositories": "Filter by repository_ids",
+          "services": "Filter by service_ids",
+          "labels": "Filter by label arrays"
+        }
+      }
+    },
+    "data_constraints": {
+      "pagination": {
+        "max_page_size": 50,
+        "methods": "offset/limit or cursor-based (lastEvaluatedKey)"
+      },
+      "date_defaults": {
+        "no_filters": "Defaults to last 30 days",
+        "single_date": "Use same value for after/before"
+      },
+      "special_entities": {
+        "all_teams": "Must fetch ID via search_teams_or_groups(type='all_teams') before using in metrics",
+        "all_contributors": "Must fetch ID via search_teams_or_groups(type='all_contributors')"
+      },
+      "metric_aggregations": {
+        "supported_metrics": "Only cycle time and timing metrics support aggregation",
+        "required": "Must specify aggregation (avg, p50, p75, p90, p95, p99) for these metrics"
+      }
+    }
+  },
+  "prototype_use_cases": {
+    "executive_dashboard": {
+      "description": "High-level engineering metrics for leadership",
+      "data_requirements": [
+        "Org-wide metrics (use all_teams entity)",
+        "Time series comparison (monthly rollup)",
+        "Key metrics: cycle_time, deployment_frequency, mttr, cfr",
+        "Team-level breakdown",
+        "Trend indicators and benchmarks"
+      ],
+      "sample_queries": [
+        "get_metrics(metrics=['branch.computed.cycle_time', 'releases.count', 'pm.mttr', 'pm.cfr.issues.done'], team_ids=[all_teams_id], aggregation='p50', roll_up='1mo', from_date='2024-07-20', to_date='2025-10-20')",
+        "search_teams_or_groups(type='all_teams')",
+        "get_metrics_benchmarks for comparison"
+      ]
+    },
+    "team_retrospective": {
+      "description": "Sprint/iteration review for engineering teams",
+      "data_requirements": [
+        "Team-specific metrics for date range",
+        "Pull request activity and quality",
+        "Branch lifecycle analysis",
+        "Issue completion and lead time",
+        "Contributor contributions"
+      ],
+      "sample_queries": [
+        "search_pull_requests(team_ids=[team_id], merged_after='sprint_start', merged_before='sprint_end', state=['merged'])",
+        "search_branches(team_ids=[team_id], merged_after='sprint_start', merged_before='sprint_end')",
+        "get_issues(team_project_id, completed_after='sprint_start')",
+        "calculate_lead_time('started_at', issues)"
+      ]
+    },
+    "incident_postmortem": {
+      "description": "Root cause analysis for production incidents",
+      "data_requirements": [
+        "Incident details and timeline",
+        "Associated releases and deployments",
+        "Branches and PRs in the release",
+        "Contributors involved",
+        "Code changes and review quality"
+      ],
+      "sample_queries": [
+        "search_incidents(statuses=['resolved'], issued_at_after='date')",
+        "get_releases(commit_sha=incident.git_ref)",
+        "search_branches(release_ids=[release.id])",
+        "search_pull_requests(pull_request_ids=[from branch data])"
+      ]
+    },
+    "code_quality_monitor": {
+      "description": "Track code quality and identify risks",
+      "data_requirements": [
+        "Quality and risk metrics",
+        "High-risk pull requests",
+        "Branches with high rework",
+        "GitStream AI findings",
+        "Repository-level trends"
+      ],
+      "sample_queries": [
+        "get_metrics(metrics=['high_risk_pull_request_evaluation', 'pull_request_size_larger_than_evaluation', 'gitstream.ai.review.security_issues.prs.count'], repository_ids=[repo_ids], roll_up='1w')",
+        "search_pull_requests(unreviewed=true, pr_size_gt=500, state=['initiated', 'in-review'])",
+        "search_branches(rework_percentage_gte=30, state=['ACTIVE'])"
+      ]
+    },
+    "delivery_metrics": {
+      "description": "Track delivery pipeline efficiency",
+      "data_requirements": [
+        "Cycle time components breakdown",
+        "Time-to-PR, pickup time, review time, deploy time",
+        "Percentile distributions (p50, p75, p90)",
+        "Historical trends",
+        "Team comparisons"
+      ],
+      "sample_queries": [
+        "get_metrics(metrics=['branch.time_to_pr', 'branch.time_to_review', 'branch.review_time', 'branch.time_to_prod'], team_ids=[team_ids], aggregation='p50', group_by='team', roll_up='1w')",
+        "get_metrics_benchmarks for each metric"
+      ]
+    },
+    "project_progress": {
+      "description": "PM project and epic progress tracking",
+      "data_requirements": [
+        "Issues by board/project/epic",
+        "Issue states and lead times",
+        "Custom field values (priority, etc.)",
+        "Associated code delivery",
+        "Sprint/iteration burndown"
+      ],
+      "sample_queries": [
+        "get_pm_entities('boards', keyword='board_name')",
+        "get_pm_entities('fields', keyword='priority')",
+        "get_issues(organization_id, board_provider_ids=[board_id], fields={'priority_field_id': ['High', 'Critical']})",
+        "calculate_lead_time('created_at', issues)"
+      ]
+    }
+  },
+  "sample_data_structure": {
+    "note": "This structure represents the shape of data you would fetch and combine for a comprehensive dashboard",
+    "dashboard_data": {
+      "meta": {
+        "date_range": {
+          "from": "2025-09-20",
+          "to": "2025-10-20"
+        },
+        "filters": {
+          "teams": ["all_teams"],
+          "repositories": [],
+          "contributors": []
+        }
+      },
+      "metrics": {
+        "cycle_time": {
+          "current_period": {
+            "p50": 72.5,
+            "p75": 120.0,
+            "p90": 180.0
+          },
+          "benchmark": {
+            "elite": 24,
+            "high": 72,
+            "medium": 168,
+            "low": 336
+          },
+          "time_series": [
+            {"date": "2025-09-20", "value": 68.0},
+            {"date": "2025-09-27", "value": 75.0},
+            {"date": "2025-10-04", "value": 72.5}
+          ]
+        },
+        "deployment_frequency": {
+          "current": 2.5,
+          "benchmark": {"elite": 1.0, "high": 7.0},
+          "time_series": []
+        }
+      },
+      "teams": [
+        {
+          "id": 123,
+          "name": "Platform Team",
+          "type": "standard",
+          "member_count": 8,
+          "metrics": {}
+        }
+      ],
+      "repositories": [
+        {
+          "id": 456,
+          "name": "backend-api",
+          "url": "https://github.com/org/backend-api"
+        }
+      ],
+      "pull_requests": {
+        "total": 45,
+        "merged": 38,
+        "in_review": 7,
+        "items": []
+      },
+      "branches": {
+        "active": 12,
+        "merged": 38,
+        "stale": 3,
+        "items": []
+      },
+      "incidents": {
+        "total": 2,
+        "resolved": 1,
+        "in_progress": 1,
+        "mttr": 240.5,
+        "items": []
+      },
+      "issues": {
+        "total": 67,
+        "done": 45,
+        "in_progress": 15,
+        "created": 7,
+        "avg_lead_time": 2880.0,
+        "items": []
+      }
+    }
+  },
+  "api_best_practices": {
+    "date_handling": "Always specify explicit date ranges. Default is last 30 days if omitted.",
+    "pagination": "Use offset/limit pattern. Max 50 items per page for most endpoints.",
+    "special_entities": "Fetch all_teams and all_contributors IDs before using in metrics queries.",
+    "pm_entities": "Use get_pm_entities to get provider_ids before filtering issues by boards/projects/epics/fields.",
+    "workflow_chaining": "Follow relationship chains (incident → release → branch → PR) using linked IDs.",
+    "aggregation": "Only cycle time and timing metrics support aggregation. Must specify type.",
+    "benchmarks": "Compare metrics against industry benchmarks using get_metrics_benchmarks.",
+    "custom_fields": "For issue custom fields, get field provider_id from get_pm_entities('fields') first."
+  }
+}

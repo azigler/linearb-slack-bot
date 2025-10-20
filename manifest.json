@@ -1,0 +1,53 @@
+{
+  "display_information": {
+    "name": "LinearB AI Assistant",
+    "description": "Ask questions about your engineering metrics powered by LinearB and AI",
+    "background_color": "#2c2d30"
+  },
+  "features": {
+    "app_home": {
+      "home_tab_enabled": true,
+      "messages_tab_enabled": true,
+      "messages_tab_read_only_enabled": false
+    },
+    "bot_user": {
+      "display_name": "LinearB AI",
+      "always_online": true
+    },
+    "slash_commands": [
+      {
+        "command": "/ask-linearb",
+        "description": "Ask questions about your engineering metrics",
+        "usage_hint": "What's our cycle time this month?",
+        "should_escape": false
+      }
+    ]
+  },
+  "oauth_config": {
+    "scopes": {
+      "bot": [
+        "app_mentions:read",
+        "chat:write",
+        "commands",
+        "channels:history",
+        "channels:read",
+        "users:read",
+        "im:history",
+        "im:write",
+        "im:read",
+        "reactions:write"
+      ]
+    }
+  },
+  "settings": {
+    "event_subscriptions": {
+      "bot_events": ["app_mention", "message.im"]
+    },
+    "interactivity": {
+      "is_enabled": true
+    },
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": true,
+    "token_rotation_enabled": false
+  }
+}
