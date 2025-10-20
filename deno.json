@@ -1,0 +1,15 @@
+{
+  "tasks": {
+    "start": "deno run --allow-net --allow-env --allow-read --allow-sys --allow-run main.ts",
+    "dev": "deno run --allow-net --allow-env --allow-read --allow-sys --allow-run --watch main.ts"
+  },
+  "imports": {
+    "@slack/bolt": "npm:@slack/bolt@^3.17.0",
+    "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@^0.20.0",
+    "@modelcontextprotocol/sdk": "npm:@modelcontextprotocol/sdk@^1.0.0"
+  },
+  "compilerOptions": {
+    "strict": true,
+    "lib": ["deno.window", "deno.ns"]
+  }
+}
