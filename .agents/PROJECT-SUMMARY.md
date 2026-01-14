@@ -300,6 +300,20 @@ deno task start
 - [ ] Add more example questions
 - [ ] Create interactive buttons for common queries
 
+### Content Source Delineation (Priority)
+
+Based on trace feedback (Trace ID: `4e80b2a7-507f-437c-8946-e55f63165a4f`):
+
+- [ ] Update system prompt with source guidelines (LinearB Blog vs Dev Interrupted)
+- [ ] Implement source context detection in query processing
+- [ ] Add response validation to catch incorrect source recommendations
+- [ ] Create content source configuration file
+- [ ] Add logging for source recommendation violations
+
+**Key Rule**: LinearB Blog is the primary content platform. Dev Interrupted is for LinearB ads only - never suggest DI for content creation/updates.
+
+See: `.agents/CONTENT-SOURCE-DELINEATION.md` for full proposal
+
 ### Future Features
 
 - [ ] Scheduled reports (daily/weekly summaries)
